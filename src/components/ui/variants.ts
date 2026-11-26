@@ -67,7 +67,7 @@ export const badgeVariants = cva(
           'border border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300',
       },
       size: {
-        sm: 'px-2 py-1 text-[0.6875rem]',
+        sm: 'px-2 py-1 text-xs',
         md: 'px-2.5 py-1.5 text-xs',
       },
     },

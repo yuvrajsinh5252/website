@@ -25,7 +25,7 @@ function FontRow({
 
   return (
     <div>
-      <h3 className="text-[0.625rem] tracking-[0.22em] text-muted uppercase">{label}</h3>
+      <h3 className="text-xs tracking-[0.22em] text-muted uppercase">{label}</h3>
 
       <ul className="mt-3 flex flex-wrap gap-2">
         {options.map((option) => (

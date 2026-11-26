@@ -30,7 +30,7 @@ export function PalettePreview() {
             className="w-64 rounded-card border border-border bg-surface/95 p-3 shadow-card-hover backdrop-blur-md"
           >
             <div className="mb-3 flex items-center justify-between gap-2">
-              <p className="text-[0.625rem] tracking-[0.18em] text-muted uppercase">
+              <p className="text-xs tracking-[0.18em] text-muted uppercase">
                 Palette preview
               </p>
               <button
@@ -79,7 +79,7 @@ export function PalettePreview() {
                         >
                           {preset.label}
                         </span>
-                        <span className="block truncate text-[0.6875rem] text-muted">
+                        <span className="block truncate text-xs text-muted">
                           {preset.description}
                         </span>
                       </span>
@@ -93,7 +93,7 @@ export function PalettePreview() {
               })}
             </ul>
 
-            <p className="mt-3 border-t border-border pt-2 text-[0.625rem] leading-relaxed text-muted">
+            <p className="mt-3 border-t border-border pt-2 text-xs leading-relaxed text-muted">
               Palette switcher for local testing. Visible in development mode.
             </p>
           </m.div>

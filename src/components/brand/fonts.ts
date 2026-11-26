@@ -84,14 +84,14 @@ export const bodyFonts: FontOption[] = [
     id: 'inter',
     name: 'Inter',
     stack: `Inter, ${TAIL}`,
-    note: 'In use now — the safe default',
+    note: 'In use now — crisp geometric sans',
   },
   {
     id: 'manrope',
     name: 'Manrope',
     spec: 'Manrope:wght@400;500;700',
     stack: `'Manrope', ${TAIL}`,
-    note: 'Rounder than Inter, friendlier',
+    note: 'Rounder, friendlier apertures',
   },
   {
     id: 'work-sans',

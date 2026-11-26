@@ -91,7 +91,7 @@
 
   /* Easings -------------------------------------------------------------- */
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Named animations ----------------------------------------------------- */
   --animate-fade-up: fade-up 0.6s var(--ease-out-expo) both;
@@ -209,11 +209,11 @@
     0%,
     100% {
       opacity: 0.5;
-      translate: 0 0;
+      transform: translate3d(0, 0, 0);
     }
     50% {
-      opacity: 0.9;
-      translate: -2rem 1.5rem;
+      opacity: 0.85;
+      transform: translate3d(-2rem, 1.5rem, 0);
     }
   }
 
@@ -232,11 +232,11 @@
     0%,
     100% {
       opacity: 0.45;
-      transform: scale(1) rotate(0deg);
+      transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
     }
     50% {
-      opacity: 0.9;
-      transform: scale(1.14) rotate(2deg);
+      opacity: 0.85;
+      transform: translate3d(0, 0, 0) scale(1.12) rotate(2deg);
     }
   }
 
@@ -403,10 +403,10 @@
 @utility eyebrow {
   display: inline-block;
   color: var(--theme-accent);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1;
   font-weight: 500;
-  letter-spacing: 0.22em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
 }
 
@@ -556,40 +556,31 @@
 }
 
 /* --------------------------------------------------------------------------
- * 5b. Observation plates — the About collage
+ * 5b. Archival sky prints — the About spatial triad
  *
- * Author's note: the plates are presented as glass, so the holder has a milled
- * bevel and the glass carries a fixed diagonal catch-light. Both are driven by
- * custom properties the wall writes, so React never re-renders while the
- * pointer moves.
+ * Sharp, bezel-free plates lifted from the canvas by deep ambient shadows and
+ * delicate optical viewfinder corner brackets, floating at tactile angles with
+ * pointer-driven depth parallax (`plate-drift`).
  * ------------------------------------------------------------------------ */
 
-/* Brushed-metal plate holder: a lit top edge over a shaded body. */
-@utility plate-holder {
-  background:
-    linear-gradient(
-      160deg,
-      color-mix(in oklab, var(--theme-surface-muted) 88%, white 12%),
-      var(--theme-surface) 42%,
-      color-mix(in oklab, var(--theme-surface) 82%, black 18%)
-    );
+/* Sharp archival sky print: deep elevation shadow over hairline edge. */
+@utility optical-plate {
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 14%),
-    inset 0 0 0 1px rgb(255 255 255 / 5%),
-    0 22px 40px -18px rgb(0 0 0 / 72%),
-    0 4px 12px -4px rgb(0 0 0 / 45%);
-}
+    0 28px 60px -16px rgb(0 0 0 / 92%),
+    0 8px 20px -8px rgb(0 0 0 / 68%),
+    0 0 0 1px rgb(255 255 255 / 9%);
+  transition:
+    rotate 450ms var(--ease-out-expo),
+    translate 450ms var(--ease-out-expo),
+    box-shadow 450ms var(--ease-out-expo);
 
-/* The fixed catch-light every sheet of glass has, regardless of the pointer. */
-@utility plate-glass {
-  background: linear-gradient(
-    112deg,
-    transparent 30%,
-    rgb(255 255 255 / 5%) 44%,
-    rgb(255 255 255 / 11%) 50%,
-    rgb(255 255 255 / 5%) 56%,
-    transparent 70%
-  );
+  &:where(:hover, :focus-within) {
+    box-shadow:
+      0 34px 72px -14px rgb(0 0 0 / 96%),
+      0 12px 28px -8px rgb(0 0 0 / 75%),
+      0 0 0 1px var(--theme-accent-border),
+      0 0 36px -14px var(--theme-accent-muted);
+  }
 }
 
 /*

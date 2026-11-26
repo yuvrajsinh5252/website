@@ -109,7 +109,7 @@ export function Lightbox({ image, onClose, className }: LightboxProps) {
           />
 
           {image.caption && (
-            <p className="mt-4 text-center text-[0.6875rem] tracking-[0.16em] text-white/70 uppercase">
+            <p className="mt-4 text-center text-xs tracking-[0.16em] text-white/70 uppercase">
               {image.caption}
             </p>
           )}

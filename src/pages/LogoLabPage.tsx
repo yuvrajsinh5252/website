@@ -54,7 +54,7 @@ function CandidateCard({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           {candidate.category && (
-            <span className="eyebrow mb-2 block text-[0.625rem] text-accent">
+            <span className="eyebrow mb-2 block text-accent">
               {candidate.category}
             </span>
           )}
@@ -95,7 +95,7 @@ function CandidateCard({
             >
               <Mark style={{ width: size, height: size }} />
             </div>
-            <span className="text-[0.625rem] text-muted tabular-nums">{size}px</span>
+            <span className="text-xs text-muted tabular-nums">{size}px</span>
           </div>
         ))}
 
