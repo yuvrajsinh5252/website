@@ -85,6 +85,11 @@ export function StarWake({ className }: StarWakeProps) {
         life: 0,
         lifespan: 0.7 + Math.random() * 0.8,
       })
+
+      if (!frame) {
+        lastTime = performance.now()
+        frame = requestAnimationFrame(tick)
+      }
     }
 
     const tick = (time: number) => {
@@ -92,6 +97,11 @@ export function StarWake({ className }: StarWakeProps) {
       lastTime = time
 
       context.clearRect(0, 0, width, height)
+
+      if (sparks.length === 0) {
+        frame = 0
+        return
+      }
 
       if (colorDirty.current) {
         colorRef.current = getComputedStyle(canvas).color || '#ffffff'
@@ -128,10 +138,9 @@ export function StarWake({ className }: StarWakeProps) {
     resize()
 
     window.addEventListener('pointermove', onPointerMove, { passive: true })
-    frame = requestAnimationFrame(tick)
 
     return () => {
-      cancelAnimationFrame(frame)
+      if (frame) cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('pointermove', onPointerMove)
     }

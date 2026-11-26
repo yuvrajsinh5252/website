@@ -9,11 +9,14 @@ import { Icon } from '@/components/ui'
 /** Radians per second at semi-major axis 1; everything else derives from this. */
 const BASE_SPEED = 0.25
 
-/** Samples used to trace one orbit trail. */
-const TRAIL_SEGMENTS = 140
+/** Samples used to trace one full orbit trail. */
+const TRAIL_SEGMENTS = 180
 
-/** Peak opacity of a trail, at the height where it is brightest. */
-const TRAIL_ALPHA = 0.15
+/** Peak opacity of a foreground trail, clearly visible against space and particles. */
+const TRAIL_ALPHA = 0.3
+
+/** Number of depth/occlusion alpha buckets used to batch canvas trail strokes. */
+const TRAIL_BUCKETS = 8
 
 /** Breathing room kept around the hero copy, in px. */
 const KEEP_OUT_PADDING = 28
@@ -31,6 +34,11 @@ function parseRgb(value: string): [number, number, number] {
   return [Number(parts[0]), Number(parts[1]), Number(parts[2])]
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)))
+  return t * t * (3 - 2 * t)
+}
+
 export interface OrbitingSkillsProps {
   /** Element the satellites should fade behind, usually the hero copy. */
   avoidRef?: RefObject<HTMLElement | null>
@@ -42,11 +50,10 @@ export interface OrbitingSkillsProps {
  *
  * Purely decorative. Icons are DOM nodes so they stay crisp at any scale,
  * positioned each frame by writing transforms directly — React never
- * re-renders during the animation. The faint elliptical trails are drawn on a
- * canvas underneath, broken wherever the planet's body would hide them.
- *
- * Satellites fade down as they pass behind the hero copy, so the type is never
- * competing with a drifting icon.
+ * re-renders during the animation. The elliptical trails are drawn on a canvas
+ * underneath with 3D depth shading: bright and crisp across the front, clearly
+ * visible through the sky, and smoothly dissolving as they curve behind the
+ * globe's horizon limb.
  */
 export const OrbitingSkills = memo(function OrbitingSkills({
   avoidRef,
@@ -78,16 +85,16 @@ export const OrbitingSkills = memo(function OrbitingSkills({
     const reach = orbitReach(orbits)
 
     /*
-     * Precompute orbit trail coordinates at unit radius. Orbit lines are
-     * stationary ellipses that scale linearly with orbitRadius. Precomputing
-     * avoids 1,120+ Kepler solver / Newton-Raphson iterations every single frame.
+     * Precompute full unit-radius orbit ellipses (with 3D depth z) once.
+     * Precomputing avoids Kepler solver / Newton-Raphson iterations per frame
+     * while preserving exact z depth for real-time 3D shading and smooth limb fade.
      */
     const precomputedTrails = orbits.map((orbit) => {
-      const points: { x: number; y: number }[] = []
+      const points: { x: number; y: number; z: number }[] = []
       for (let step = 0; step <= TRAIL_SEGMENTS; step += 1) {
         const angle = (step / TRAIL_SEGMENTS) * Math.PI * 2
-        const pt = orbitPoint({ ...orbit, phase: angle }, 0, 1)
-        points.push({ x: pt.x, y: pt.y })
+        const pt = orbitPoint(orbit, 0, 1, 1, angle)
+        points.push({ x: pt.x, y: pt.y, z: pt.z })
       }
       return points
     })
@@ -151,27 +158,15 @@ export const OrbitingSkills = memo(function OrbitingSkills({
       const planetRadius = displayRadius * unwind.swell
 
       /*
-       * The orbits are sized so the tracks crest just clear of the planet's
-       * limb, not at a fixed fraction of the viewport.
-       *
-       * The limb rises as the viewport widens — the planet's radius follows
-       * the width — so a fixed fraction put the crests above the horizon on a
-       * laptop and inside the dome on a wide display, where a track would
-       * visibly turn back within the particles. Measuring down from the limb
-       * keeps the same clearance everywhere.
+       * Sizing the orbits relative to the limb keeps apex clearance consistent
+       * across phone, tablet, and wide desktop displays.
        */
       const horizonY = originY - displayRadius
-      const apexY = horizonY - Math.max(36, height * 0.05)
+      const apexY = horizonY - Math.max(40, height * 0.056)
       const orbitRadius = ((originY - apexY) / reach) * unwind.swell
-      const crest = centreY - reach * orbitRadius
 
       /*
-       * The orbit layer clears well before the particles do.
-       *
-       * As the hero scrolls away the planet swells and lifts, so only a small
-       * arc of each ellipse stays in frame — and an arc that large reads as a
-       * straight line ruled across the page. Retiring the tracks early avoids
-       * that stage entirely; the dome carries the exit on its own.
+       * The orbit layer clears well before the particles do as the hero scrolls.
        */
       const exit = Math.max(0, 1 - scroll / 0.32)
       const orbitFade = fade * exit * exit
@@ -183,50 +178,95 @@ export const OrbitingSkills = memo(function OrbitingSkills({
         return
       }
 
-      /*
-       * Trails first, so the satellites sit on top of them. They surface where
-       * the tracks crest and run at full strength from there down to the
-       * bottom of the hero.
-       */
       if (colorDirty.current) {
         colorRef.current = parseRgb(getComputedStyle(canvas).color)
         colorDirty.current = false
       }
 
-      const [r, g, b] = colorRef.current
-      const gradient = context.createLinearGradient(
-        0,
-        crest,
-        0,
-        crest + (height - crest) * 0.55,
-      )
-      gradient.addColorStop(0, `rgba(${r},${g},${b},0)`)
-      gradient.addColorStop(0.5, `rgba(${r},${g},${b},${TRAIL_ALPHA * 0.45})`)
-      gradient.addColorStop(1, `rgba(${r},${g},${b},${TRAIL_ALPHA})`)
-
-      context.strokeStyle = gradient
-      context.lineWidth = 1
-      context.globalAlpha = orbitFade
+      /*
+       * Draw trails in 8 batched alpha+width buckets so all 6 3D-shaded orbits
+       * render in at most 8 draw calls per frame:
+       *  - Front arcs (z >= 0): high alpha & fuller stroke, sweeping boldly in front.
+       *  - Sky arcs outside the globe silhouette: clearly visible right to the limb.
+       *  - Back-side segments behind the globe (z < 0, d < planetRadius): smoothly
+       *    dissolve from limb visibility down to 0 over the outer 15% of the disc,
+       *    eliminating blunt cut-off tips inside the sparse particle dome.
+       */
+      const buckets: Path2D[] = Array.from({ length: TRAIL_BUCKETS }, () => new Path2D())
+      const bucketCounts = new Array<number>(TRAIL_BUCKETS).fill(0)
+      const fadeStartR = planetRadius * 1.05
+      const fadeEndR = planetRadius * 0.975
 
       for (let i = 0; i < precomputedTrails.length; i += 1) {
         const trail = precomputedTrails[i]!
-        context.beginPath()
 
-        for (let step = 0; step <= TRAIL_SEGMENTS; step += 1) {
-          const pt = trail[step]!
-          const px = originX + pt.x * orbitRadius
-          const py = centreY - pt.y * orbitRadius
+        for (let step = 0; step < TRAIL_SEGMENTS; step += 1) {
+          const p0 = trail[step]!
+          const p1 = trail[step + 1]!
 
-          if (step === 0) context.moveTo(px, py)
-          else context.lineTo(px, py)
+          const x0 = p0.x * orbitRadius
+          const y0 = p0.y * orbitRadius
+          const x1 = p1.x * orbitRadius
+          const y1 = p1.y * orbitRadius
+
+          const px0 = originX + x0
+          const py0 = centreY - y0
+          const px1 = originX + x1
+          const py1 = centreY - y1
+
+          /* Quick cull segments entirely below the hero viewport */
+          if (py0 > height + 40 && py1 > height + 40) continue
+
+          const mx = (x0 + x1) * 0.5
+          const my = (y0 + y1) * 0.5
+          const mz = (p0.z + p1.z) * 0.5
+
+          /* 3D depth intensity: foreground pops, receding curves soften slightly */
+          const depthGlow =
+            mz >= 0
+              ? 0.68 + 0.32 * Math.min(1, mz / 0.42)
+              : Math.max(0.42, 0.68 + mz * 0.55)
+
+          /*
+           * Smoothly start fading as the orbit bends behind the planet limb and
+           * vanish completely (alpha = 0) right as it reaches behind the particle rim.
+           */
+          let backMask = 1
+          if (mz < 0) {
+            const dScreen = Math.hypot(mx, my)
+            const behindFactor = smoothstep(0, -0.04, mz)
+            const radialHide =
+              dScreen < fadeStartR ? 1 - smoothstep(fadeEndR, fadeStartR, dScreen) : 0
+            backMask = 1 - behindFactor * radialHide
+            if (backMask < 0.04) continue
+          }
+
+          const weight = depthGlow * backMask
+          if (weight < 0.04) continue
+
+          const b = Math.min(TRAIL_BUCKETS - 1, Math.floor(weight * TRAIL_BUCKETS))
+          const path = buckets[b]!
+          path.moveTo(px0, py0)
+          path.lineTo(px1, py1)
+          bucketCounts[b]! += 1
         }
+      }
 
-        context.stroke()
+      const [r, g, bCol] = colorRef.current
+      context.lineCap = 'round'
+
+      for (let b = 0; b < TRAIL_BUCKETS; b += 1) {
+        if (bucketCounts[b] === 0) continue
+        const t = (b + 0.5) / TRAIL_BUCKETS
+        context.strokeStyle = `rgba(${r},${g},${bCol},${(TRAIL_ALPHA * t).toFixed(3)})`
+        context.lineWidth = 0.8 + t * 0.45
+        context.globalAlpha = orbitFade
+        context.stroke(buckets[b]!)
       }
 
       context.globalAlpha = 1
 
-      /* Then place each satellite. */
+      /* Place each satellite along its orbit. */
       orbits.forEach((orbit, index) => {
         const node = nodesRef.current[index]
         if (!node) return
@@ -242,15 +282,20 @@ export const OrbitingSkills = memo(function OrbitingSkills({
           return
         }
 
-        /* Depth reads through size and, subtly, through opacity. */
+        /* Depth reads through perspective scale and distance falloff. */
         const depth = (point.z / planetRadius + 1) / 2
-        let opacity = (0.45 + depth * 0.55) * orbitFade
+        let opacity = (0.5 + depth * 0.5) * orbitFade
 
-        /*
-         * Dissolve into the top edge. Apoapsis sits at or above the top of the
-         * frame, so without this a satellite lingering up there is sliced in
-         * half by the edge of the hero and reads as a rendering fault.
-         */
+        /* Smooth fade as satellite approaches the limb boundary from behind */
+        if (point.z < 0) {
+          const limbMargin = 32
+          const dist = Math.hypot(point.x, point.y)
+          if (dist < planetRadius + limbMargin) {
+            opacity *= Math.max(0, (dist - planetRadius) / limbMargin)
+          }
+        }
+
+        /* Dissolve into the top edge so lingering satellites aren't sliced */
         if (py < EDGE_FADE) {
           opacity *= Math.max(0, py / EDGE_FADE)
         }
@@ -330,6 +375,7 @@ export const OrbitingSkills = memo(function OrbitingSkills({
       window.removeEventListener('scroll', readScroll)
     }
   }, [avoidRef, reducedMotion])
+
   return (
     <div ref={rootRef} aria-hidden="true" className={className}>
       <canvas ref={canvasRef} className="absolute inset-0 size-full text-accent" />

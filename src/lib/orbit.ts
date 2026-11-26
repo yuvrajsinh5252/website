@@ -43,7 +43,7 @@ export interface OrbitPoint {
   z: number
   /** Perspective scale factor at this depth. */
   scale: number
-  /** True when the planet's body is between this point and the viewer. */
+  /** True when the planet's body sits between this point and the viewer. */
   occluded: boolean
 }
 
@@ -80,18 +80,21 @@ function eccentricAnomaly(meanAnomaly: number, eccentricity: number): number {
  *
  * `orbitRadius` is the length of one orbit-radius unit in px; the returned
  * offsets are relative to the planet's centre, so the caller adds its own
- * origin. `bodyRadius` is the planet itself, used only to decide occlusion —
- * it is a separate argument because the orbits are sized to the frame rather
- * than to the planet, so the two are no longer the same number.
+ * origin. `bodyRadius` is the planet itself, checked in projected screen space
+ * so the occlusion boundary aligns directly with the rendered particle rim.
  */
 export function orbitPoint(
   spec: OrbitSpec,
   time: number,
   orbitRadius: number,
   bodyRadius: number = orbitRadius,
+  overrideMeanAnomaly?: number,
 ): OrbitPoint {
   const direction = spec.retrograde ? -1 : 1
-  const meanAnomaly = spec.phase + time * meanMotion(spec.semiMajor) * direction
+  const meanAnomaly =
+    overrideMeanAnomaly !== undefined
+      ? overrideMeanAnomaly
+      : spec.phase + time * meanMotion(spec.semiMajor) * direction
 
   const E = eccentricAnomaly(meanAnomaly, spec.eccentricity)
   const cosE = Math.cos(E)
@@ -128,24 +131,22 @@ export function orbitPoint(
    */
   const focal = orbitRadius * 4.5
   const scale = focal / (focal - z)
+  const sx = x * scale
+  const sy = y * scale
 
-  /* Hidden while the planet's body sits between the satellite and the eye. */
-  const occluded = z < 0 && Math.hypot(x, y) < bodyRadius
+  /*
+   * Hidden while behind the projected planet rim. Checking projected screen
+   * distance matches the orthographic particle rim so things vanish right at
+   * the visible horizon rather than deep inside the globe.
+   */
+  const occluded = z < 0 && Math.hypot(sx, sy) < bodyRadius
 
-  return { x: x * scale, y: y * scale, z, scale, occluded }
+  return { x: sx, y: sy, z, scale, occluded }
 }
 
 /**
  * How far the highest of these orbits reaches above the centre, in
  * orbit-radius units.
- *
- * Sampled rather than derived from apoapsis: the true crest is pulled off
- * apoapsis by the argument of periapsis and again by perspective, and using
- * the analytic value left the shorter tracks cresting lower than intended —
- * far enough, on some viewports, to turn back inside the planet.
- *
- * The caller sizes the whole set from this, so the topmost track crests at a
- * chosen height on screen no matter how wide the viewport is.
  */
 export function orbitReach(orbits: OrbitSpec[], samples = 240): number {
   let highest = 0
@@ -153,7 +154,7 @@ export function orbitReach(orbits: OrbitSpec[], samples = 240): number {
   for (const orbit of orbits) {
     for (let step = 0; step < samples; step += 1) {
       const angle = (step / samples) * Math.PI * 2
-      const { y } = orbitPoint({ ...orbit, phase: angle }, 0, 1)
+      const { y } = orbitPoint(orbit, 0, 1, 1, angle)
       if (y > highest) highest = y
     }
   }
@@ -162,66 +163,197 @@ export function orbitReach(orbits: OrbitSpec[], samples = 240): number {
 }
 
 /**
- * A deterministic spread of orbits.
+ * Six sweeping, non-clustered 3D planetary orbits.
  *
- * The set is deliberately varied rather than uniform. Two elements do the
- * work: the inclination decides how far the plane is tipped off polar, and the
- * node swings it about the vertical axis. A plane seen edge-on projects to a
- * narrow upright ellipse; tipping it away from polar shears that ellipse over
- * so the track runs on a diagonal. Spreading both means no two tracks share an
- * angle — they cross each other rather than lying parallel, which is what a
- * real set of orbital planes looks like from the ground.
+ * Tilts span evenly across left (-0.44 rad), mid-left (-0.24 rad), center-left
+ * (-0.09 rad), center-right (+0.11 rad), mid-right (+0.27 rad), and right
+ * (+0.42 rad) instead of collapsing into two bunches. Alternating node signs give
+ * opposing 3D depth chiralities so foreground arcs cross diagonally in both
+ * directions before bending cleanly behind the opposite limb.
+ */
+/**
+ * Four asymmetric, uncrowded 3D planetary orbits for the hero's satellites.
  *
- * What is *not* varied is how high each track reaches. Tipping a plane off
- * polar shortens its projection, so orbits given a spread of apoapses ended up
- * with a spread of crest heights nearly twice as wide — and the shortest of
- * them turned back inside the planet instead of over it. Apoapsis is therefore
- * derived from the tip so that every track crests at the same height, and the
- * variety comes from the angles alone.
+ * - #0 slants noticeably downward toward the left horizon edge rather than
+ *   mirroring the right orbit.
+ * - #1, #2, #3 occupy distinct altitudes, inclinations, and nodes so the
+ *   constellation reads organically with zero left-right mirror symmetry.
+ */
+/**
+ * Three asymmetric, uncrowded 3D planetary orbits for the hero's satellites.
+ */
+const PRESET_3_ORBITS: OrbitSpec[] = [
+  // #0 (React): High center-left sweeping orbit
+  {
+    semiMajor: 1.07 / Math.abs(Math.sin(Math.PI / 2 + 0.15)) / 1.095,
+    eccentricity: 0.095,
+    inclination: Math.PI / 2 + 0.15,
+    node: -Math.acos(0.3),
+    argPeriapsis: Math.PI / 2 - 0.08,
+    phase: 3.15,
+    retrograde: true,
+  },
+  // #1 (TypeScript): Mid-right asymmetric open track
+  {
+    semiMajor: 1.03 / Math.abs(Math.sin(Math.PI / 2 + 0.23)) / 1.06,
+    eccentricity: 0.06,
+    inclination: Math.PI / 2 + 0.23,
+    node: Math.acos(0.45),
+    argPeriapsis: Math.PI / 2 + 0.15,
+    phase: 4.574,
+    retrograde: false,
+  },
+  // #2 (Python): Outer-right track
+  {
+    semiMajor: 1.01 / Math.abs(Math.sin(Math.PI / 2 - 0.46)) / 1.078,
+    eccentricity: 0.078,
+    inclination: Math.PI / 2 - 0.46,
+    node: -Math.acos(-0.25),
+    argPeriapsis: Math.PI / 2 - 0.14,
+    phase: 1.25,
+    retrograde: true,
+  },
+]
+
+const PRESET_4_ORBITS: OrbitSpec[] = [
+  // #0 (React): Left orbit slanted noticeably downward toward left edge
+  {
+    semiMajor: 0.94 / Math.abs(Math.sin(Math.PI / 2 - 0.64)) / 1.088,
+    eccentricity: 0.088,
+    inclination: Math.PI / 2 - 0.64,
+    node: Math.acos(-0.34),
+    argPeriapsis: Math.PI / 2 + 0.22,
+    phase: 2.726,
+    retrograde: false,
+  },
+  // #1 (TypeScript): High center-left sweeping orbit (opposite chirality)
+  {
+    semiMajor: 1.07 / Math.abs(Math.sin(Math.PI / 2 + 0.15)) / 1.095,
+    eccentricity: 0.095,
+    inclination: Math.PI / 2 + 0.15,
+    node: -Math.acos(0.3),
+    argPeriapsis: Math.PI / 2 - 0.08,
+    phase: 3.915,
+    retrograde: true,
+  },
+  // #2 (Python): Mid-right asymmetric open track
+  {
+    semiMajor: 1.03 / Math.abs(Math.sin(Math.PI / 2 + 0.23)) / 1.06,
+    eccentricity: 0.06,
+    inclination: Math.PI / 2 + 0.23,
+    node: Math.acos(0.45),
+    argPeriapsis: Math.PI / 2 + 0.15,
+    phase: 4.574,
+    retrograde: false,
+  },
+  // #3 (Docker): Outer-right high track (distinct slope & openness from #0)
+  {
+    semiMajor: 1.01 / Math.abs(Math.sin(Math.PI / 2 - 0.46)) / 1.078,
+    eccentricity: 0.078,
+    inclination: Math.PI / 2 - 0.46,
+    node: -Math.acos(-0.25),
+    argPeriapsis: Math.PI / 2 - 0.14,
+    phase: 5.354,
+    retrograde: true,
+  },
+]
+
+const PRESET_6_ORBITS: OrbitSpec[] = [
+  // #0 (React): Far-left sweeping elliptical track (crest ~232px)
+  {
+    semiMajor: 1.0 / Math.abs(Math.sin(Math.PI / 2 - 0.52)) / 1.088,
+    eccentricity: 0.088,
+    inclination: Math.PI / 2 - 0.52,
+    node: Math.acos(-0.28),
+    argPeriapsis: Math.PI / 2 - 0.16,
+    phase: 1.337,
+    retrograde: false,
+  },
+  // #1 (TypeScript): Mid-left sweeping track (opposite chirality, crest ~535px)
+  {
+    semiMajor: 1.03 / Math.abs(Math.sin(Math.PI / 2 + 0.3)) / 1.062,
+    eccentricity: 0.062,
+    inclination: Math.PI / 2 + 0.3,
+    node: -Math.acos(0.44),
+    argPeriapsis: Math.PI / 2 + 0.14,
+    phase: 0.242,
+    retrograde: true,
+  },
+  // #2 (Rust): Center-left sweeping track clearing horizon cleanly (crest ~665px)
+  {
+    semiMajor: 1.06 / Math.abs(Math.sin(Math.PI / 2 - 0.13)) / 1.098,
+    eccentricity: 0.098,
+    inclination: Math.PI / 2 - 0.13,
+    node: Math.acos(-0.34),
+    argPeriapsis: Math.PI / 2 - 0.06,
+    phase: 3.116,
+    retrograde: false,
+  },
+  // #3 (Python): Center-right sweeping track (opposite chirality, crest ~755px)
+  {
+    semiMajor: 1.06 / Math.abs(Math.sin(Math.PI / 2 - 0.12)) / 1.072,
+    eccentricity: 0.072,
+    inclination: Math.PI / 2 - 0.12,
+    node: -Math.acos(-0.36),
+    argPeriapsis: Math.PI / 2 + 0.08,
+    phase: 1.682,
+    retrograde: true,
+  },
+  // #4 (Docker): Mid-right sweeping track (crest ~933px)
+  {
+    semiMajor: 1.03 / Math.abs(Math.sin(Math.PI / 2 + 0.32)) / 1.056,
+    eccentricity: 0.056,
+    inclination: Math.PI / 2 + 0.32,
+    node: Math.acos(0.42),
+    argPeriapsis: Math.PI / 2 - 0.14,
+    phase: 2.92,
+    retrograde: true,
+  },
+  // #5 (PostgreSQL): Far-right sweeping track (opposite chirality, crest ~1188px)
+  {
+    semiMajor: 1.0 / Math.abs(Math.sin(Math.PI / 2 - 0.5)) / 1.092,
+    eccentricity: 0.092,
+    inclination: Math.PI / 2 - 0.5,
+    node: -Math.acos(-0.26),
+    argPeriapsis: Math.PI / 2 + 0.18,
+    phase: 2.896,
+    retrograde: false,
+  },
+]
+
+/**
+ * Deterministic spread of orbits with balanced 3D depth chiralities.
  */
 export function createOrbits(count: number): OrbitSpec[] {
+  if (count === PRESET_3_ORBITS.length) {
+    return PRESET_3_ORBITS
+  }
+  if (count === PRESET_4_ORBITS.length) {
+    return PRESET_4_ORBITS
+  }
+  if (count === PRESET_6_ORBITS.length) {
+    return PRESET_6_ORBITS
+  }
+
   const golden = Math.PI * (3 - Math.sqrt(5))
-
   return Array.from({ length: count }, (_, index) => {
-    const eccentricity = 0.05 + ((index * 0.37) % 1) * 0.07
-
-    /*
-     * Tip off polar, alternating either side. This is what slants a track:
-     * at exactly polar the projected ellipse stands upright, and the further
-     * the plane is tipped the more it leans over into a diagonal.
-     */
-    const tip = (0.26 + ((index * 0.53) % 1) * 0.4) * (index % 2 === 0 ? 1 : -1)
+    const eccentricity = 0.055 + ((index * 0.37) % 1) * 0.045
+    const t = count > 1 ? index / (count - 1) - 0.5 : 0
+    const flip = index % 2 === 1
+    const baseTip = t * 0.9
+    const tip = flip ? -baseTip : baseTip
     const inclination = Math.PI / 2 + tip
-
-    /*
-     * Undo the foreshortening the tip introduces, so every orbit reaches the
-     * same height however far its plane is tipped over.
-     */
-    const apoapsis = 1 / Math.abs(Math.sin(inclination))
-
-    /*
-     * How far off vertical the track opens out, as |cos node|: near 0 is
-     * edge-on and narrow, higher values open it into a broader sweep. Spread
-     * wide so the set mixes tight tracks with open ones.
-     */
-    const lean = (0.16 + ((index * 0.41) % 1) * 0.4) * (index % 3 === 0 ? -1 : 1)
-
-    /*
-     * Offset each apoapsis around the zenith so they do not all slow down at
-     * the same point overhead.
-     */
-    const apoOffset = ((index * golden) % 0.7) - 0.35
+    const apoapsis = 1.02 / Math.abs(Math.sin(inclination))
+    const leanMag = 0.22 + ((index * 0.41) % 1) * 0.26
+    const lean = tip >= 0 ? leanMag : -leanMag
+    const node = flip ? -Math.acos(lean) : Math.acos(lean)
 
     return {
       semiMajor: apoapsis / (1 + eccentricity),
       eccentricity,
       inclination,
-      node: Math.acos(lean),
-      /*
-       * In-plane angle −π/2 points up once inclined, so periapsis near +π/2
-       * places apoapsis over the visible sky.
-       */
-      argPeriapsis: Math.PI / 2 + apoOffset,
+      node,
+      argPeriapsis: Math.PI / 2 + ((index * golden) % 0.36) - 0.18,
       phase: index * golden * 2.7,
       retrograde: index % 3 === 2,
     }

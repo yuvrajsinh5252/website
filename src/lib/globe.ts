@@ -175,6 +175,21 @@ export function drawGlobeParticles({
 
   context.fillStyle = color
 
+  // 8 quantized alpha buckets for imperceptible tonal transitions.
+  // Reduces canvas draw calls from 2600+ individual fill() calls to only 8 batched fill() calls per frame.
+  const BUCKET_ALPHAS = [0.08, 0.15, 0.23, 0.33, 0.45, 0.58, 0.74, 0.92]
+  const buckets = [
+    new Path2D(),
+    new Path2D(),
+    new Path2D(),
+    new Path2D(),
+    new Path2D(),
+    new Path2D(),
+    new Path2D(),
+    new Path2D(),
+  ]
+  const counts = [0, 0, 0, 0, 0, 0, 0, 0]
+
   for (const particle of particles) {
     /*
      * Two offsets are in play: `scatter` collapses inward on load, while
@@ -195,20 +210,41 @@ export function drawGlobeParticles({
     const dist = Math.sqrt(px * px + py * py)
     const rimNorm = dist * invRimRadius
     const rim = (rimNorm < 1 ? rimNorm : 1) ** 2.1
-    const opacity = (0.08 + 0.14 * facing + 0.4 * rim) * fadeOpacity
+    const rawOpacity = 0.08 + 0.14 * facing + 0.4 * rim
 
-    if (opacity < 0.04) continue
+    if (rawOpacity < 0.04) continue
 
-    context.globalAlpha = Math.min(1, opacity)
-    context.beginPath()
-    context.arc(
-      originX + px,
-      effectiveOriginY - py,
-      Math.max(0.6, (1.15 + 0.55 * facing) * shrink),
-      0,
-      Math.PI * 2,
-    )
-    context.fill()
+    const b =
+      rawOpacity < 0.12
+        ? 0
+        : rawOpacity < 0.18
+          ? 1
+          : rawOpacity < 0.26
+            ? 2
+            : rawOpacity < 0.36
+              ? 3
+              : rawOpacity < 0.48
+                ? 4
+                : rawOpacity < 0.62
+                  ? 5
+                  : rawOpacity < 0.78
+                    ? 6
+                    : 7
+
+    const cx = originX + px
+    const cy = effectiveOriginY - py
+    const cr = Math.max(0.6, (1.15 + 0.55 * facing) * shrink)
+
+    buckets[b].moveTo(cx + cr, cy)
+    buckets[b].arc(cx, cy, cr, 0, Math.PI * 2)
+    counts[b]++
+  }
+
+  for (let b = 0; b < 8; b++) {
+    if (counts[b] > 0) {
+      context.globalAlpha = Math.min(1, BUCKET_ALPHAS[b] * fadeOpacity)
+      context.fill(buckets[b])
+    }
   }
 
   context.globalAlpha = 1

@@ -22,7 +22,7 @@ export interface ParticleGlobeProps {
  * back to a single static frame when the visitor prefers reduced motion.
  */
 export const ParticleGlobe = memo(function ParticleGlobe({
-  particles = 2600,
+  particles = 1800,
   className,
 }: ParticleGlobeProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -161,11 +161,7 @@ export const ParticleGlobe = memo(function ParticleGlobe({
         glow.addColorStop(0.9, `rgba(${glowRgb.current},${0.03 * glowFade})`)
         glow.addColorStop(1, `rgba(${glowRgb.current},0)`)
 
-        context.save()
-        /* Clip to the sphere so the glow can never bleed past the limb. */
-        context.beginPath()
-        context.arc(originX, centreY, bodyRadius, 0, Math.PI * 2)
-        context.clip()
+        // Gradient already reaches alpha 0 at bodyRadius; avoiding clip() saves a costly mask/stencil pass
         context.fillStyle = glow
         context.fillRect(
           originX - bodyRadius,
@@ -173,7 +169,6 @@ export const ParticleGlobe = memo(function ParticleGlobe({
           bodyRadius * 2,
           bodyRadius * 2,
         )
-        context.restore()
       }
 
       drawGlobeParticles({
@@ -253,11 +248,21 @@ export const ParticleGlobe = memo(function ParticleGlobe({
       start()
     }
 
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        stop()
+      } else if (visible) {
+        start()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange)
+
     return () => {
       stop()
       repaintRef.current = null
       observer.disconnect()
       visibility.disconnect()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
       window.removeEventListener('scroll', readScroll)
     }
   }, [particles, reducedMotion])

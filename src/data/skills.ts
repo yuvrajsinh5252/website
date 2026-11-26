@@ -124,6 +124,6 @@ export const skills: Skill[] = skillGroups.flatMap((group) => group.items)
  * satellites. Kept short so the orbits stay legible rather than crowded, and
  * picked for icons that read clearly at 17px.
  */
-export const orbitSkills: Skill[] = ['React', 'TypeScript', 'Rust', 'Python', 'Docker', 'PostgreSQL']
+export const orbitSkills: Skill[] = ['React', 'TypeScript', 'Python']
   .map((name) => skills.find((skill) => skill.name === name))
   .filter((skill): skill is Skill => skill !== undefined)

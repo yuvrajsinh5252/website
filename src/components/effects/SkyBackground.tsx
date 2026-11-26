@@ -23,39 +23,42 @@ export function SkyBackground() {
     >
       {/* Two nebula washes drifting against each other. */}
       <div
-        className="absolute -top-1/4 -right-1/4 h-[46rem] w-[46rem] rounded-full blur-3xl motion-safe:animate-nebula-drift"
+        className="absolute -top-1/4 -right-1/4 h-[46rem] w-[46rem] rounded-full blur-3xl will-change-transform motion-safe:animate-nebula-drift"
         style={{
           background:
             'radial-gradient(ellipse at center, color-mix(in oklab, var(--theme-accent) 16%, transparent) 0%, transparent 70%)',
+          transform: 'translate3d(0, 0, 0)',
         }}
       />
       <div
-        className="absolute -bottom-1/3 -left-1/4 h-[40rem] w-[40rem] rounded-full opacity-70 blur-3xl motion-safe:animate-drift"
+        className="absolute -bottom-1/3 -left-1/4 h-[40rem] w-[40rem] rounded-full opacity-70 blur-3xl will-change-transform motion-safe:animate-drift"
         style={{
           background:
             'radial-gradient(ellipse at center, color-mix(in oklab, var(--theme-accent) 10%, transparent) 0%, transparent 70%)',
+          transform: 'translate3d(0, 0, 0)',
         }}
       />
 
       {effectsConfig.starfield && (
-        <>
-          {/* Far layer: dense, dim, slow. */}
-          <Starfield
-            density={wideEnough ? 130 : 80}
-            speed={{ min: 1.5, max: 4 }}
-            size={{ min: 0.3, max: 0.85 }}
-            alpha={{ min: 0.18, max: 0.5 }}
-            className="absolute inset-0 size-full"
-          />
-          {/* Near layer: sparse, brighter, faster — gives the field depth. */}
-          <Starfield
-            density={wideEnough ? 26 : 16}
-            speed={{ min: 6, max: 13 }}
-            size={{ min: 0.8, max: 1.5 }}
-            alpha={{ min: 0.5, max: 0.95 }}
-            className="absolute inset-0 size-full"
-          />
-        </>
+        <Starfield
+          layers={[
+            {
+              /* Far layer: dense, dim, slow */
+              density: wideEnough ? 130 : 80,
+              speed: { min: 1.5, max: 4 },
+              size: { min: 0.3, max: 0.85 },
+              alpha: { min: 0.18, max: 0.5 },
+            },
+            {
+              /* Near layer: sparse, brighter, faster */
+              density: wideEnough ? 26 : 16,
+              speed: { min: 6, max: 13 },
+              size: { min: 0.8, max: 1.5 },
+              alpha: { min: 0.5, max: 0.95 },
+            },
+          ]}
+          className="absolute inset-0 size-full"
+        />
       )}
 
       {effectsConfig.meteors && wideEnough && (

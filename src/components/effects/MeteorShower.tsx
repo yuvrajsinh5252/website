@@ -52,7 +52,7 @@ export function MeteorShower({
     let height = 0
     let frame = 0
     let lastTime = performance.now()
-    let nextSpawn = performance.now() + interval.min
+    let spawnTimer = 0
     const meteors: Meteor[] = []
 
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
@@ -83,16 +83,30 @@ export function MeteorShower({
       })
     }
 
+    const scheduleSpawn = () => {
+      const delay = interval.min + Math.random() * (interval.max - interval.min)
+      spawnTimer = window.setTimeout(() => {
+        if (!document.hidden && meteors.length < maxConcurrent && width > 0 && height > 0) {
+          spawn()
+          if (!frame) {
+            lastTime = performance.now()
+            frame = requestAnimationFrame(tick)
+          }
+        }
+        scheduleSpawn()
+      }, delay)
+    }
+
     const tick = (time: number) => {
       const elapsed = Math.min((time - lastTime) / 1000, 0.05)
       lastTime = time
 
-      if (time >= nextSpawn && meteors.length < maxConcurrent) {
-        spawn()
-        nextSpawn = time + interval.min + Math.random() * (interval.max - interval.min)
-      }
-
       context.clearRect(0, 0, width, height)
+
+      if (meteors.length === 0) {
+        frame = 0
+        return
+      }
 
       for (let index = meteors.length - 1; index >= 0; index -= 1) {
         const meteor = meteors[index]!
@@ -140,10 +154,11 @@ export function MeteorShower({
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
     resize()
-    frame = requestAnimationFrame(tick)
+    scheduleSpawn()
 
     return () => {
-      cancelAnimationFrame(frame)
+      if (frame) cancelAnimationFrame(frame)
+      window.clearTimeout(spawnTimer)
       observer.disconnect()
     }
   }, [maxConcurrent, interval.min, interval.max, reducedMotion])
