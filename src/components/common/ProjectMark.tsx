@@ -45,7 +45,7 @@ export function ProjectMark({ project, size = 'md', className }: ProjectMarkProp
           loading="lazy"
           decoding="async"
           draggable={false}
-          className="size-full object-contain drop-shadow-sm transition-transform duration-500 ease-out-expo group-hover:scale-105"
+          className="size-full object-contain drop-shadow-sm"
         />
       </span>
     )
@@ -125,7 +125,7 @@ export function ProjectPlate({ project, className }: ProjectPlateProps) {
               loading="eager"
               decoding="async"
               draggable={false}
-              className="size-full object-contain drop-shadow-2xl transition-transform duration-500 ease-out-expo group-hover/plate:scale-105"
+              className="size-full object-contain drop-shadow-2xl"
             />
           ) : (
             <div className="size-full overflow-hidden rounded-[1.75rem] border border-border-strong bg-surface shadow-card">

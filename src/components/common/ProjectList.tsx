@@ -75,7 +75,7 @@ export function ProjectRow({ project, className }: ProjectRowProps) {
 
           <p className="flex shrink-0 items-center gap-2.5 text-sm text-muted tabular-nums">
             {project.status !== 'live' && (
-              <span className="text-[0.625rem] tracking-[0.14em] uppercase">
+              <span className="text-xs tracking-[0.14em] uppercase">
                 {statusLabel[project.status]}
               </span>
             )}

@@ -59,7 +59,7 @@ export function CompanyMark({ logo, name, tilt = -4, className }: CompanyMarkPro
       <div
         style={{ '--tilt': `${tilt}deg` } as CSSProperties}
         className={cn(
-          'relative aspect-square transition-all duration-500 ease-out-expo',
+          'relative aspect-square transition-[translate,rotate,scale,filter] duration-500 ease-out-expo',
           tilt !== 0 && 'rotate-(--tilt)',
           'group-hover/mark:-translate-y-2 group-hover/mark:rotate-0 group-hover/mark:scale-[1.02]',
           'hover:-translate-y-2 hover:rotate-0 hover:scale-[1.02]',
@@ -94,7 +94,7 @@ export function CompanyMark({ logo, name, tilt = -4, className }: CompanyMarkPro
               loading="lazy"
               decoding="async"
               draggable={false}
-              className="size-full object-contain transition-transform duration-700 ease-out-expo group-hover/mark:scale-[1.04]"
+              className="size-full object-contain"
             />
           ) : (
             <span className="font-display text-5xl font-bold text-[#14100c]">

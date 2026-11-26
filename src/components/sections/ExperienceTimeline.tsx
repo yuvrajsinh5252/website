@@ -1,33 +1,7 @@
-import type { Experience } from '@/types'
 import { certifications, experiences } from '@/data'
 import { Container, Icon, SectionHeading } from '@/components/ui'
 import { CompanyMark } from '@/components/common'
 import { Reveal } from '@/components/motion'
-
-function parseDateBoundary(dateStr: string, position: 'start' | 'end'): string {
-  const parts = dateStr.split(/\s*[-—–]\s*/)
-  if (parts.length >= 2) {
-    return position === 'start' ? parts[0].trim() : parts[parts.length - 1].trim()
-  }
-  return dateStr.trim()
-}
-
-/**
- * The aggregated full span of an entry, from the start of its oldest role
- * to the end of its newest role.
- */
-function span(station: Experience): string {
-  const oldest = station.roles.at(-1)?.dates ?? ''
-  const newest = station.roles[0]?.dates ?? ''
-
-  const start = parseDateBoundary(oldest, 'start')
-  const end = parseDateBoundary(newest, 'end')
-
-  if (start && end && start !== end) {
-    return `${start} — ${end}`
-  }
-  return start || end
-}
 
 function formatInlineLinks(text: string): React.ReactNode {
   const regex = /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g
@@ -113,14 +87,7 @@ export function ExperienceTimeline() {
                     className={markFirst ? 'md:order-2' : 'md:order-1'}
                     direction={markFirst ? 'left' : 'right'}
                   >
-                    {/* Span and place, set as one quiet line above the name. */}
-                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.625rem] tracking-[0.2em] text-muted uppercase">
-                      <span className="font-mono tabular-nums">{span(station)}</span>
-                      <span aria-hidden="true" className="h-3 w-px bg-border-strong" />
-                      <span>{station.location}</span>
-                    </p>
-
-                    <h2 className="font-display mt-4 text-3xl leading-[0.95] font-bold tracking-tight text-heading sm:text-4xl md:text-5xl">
+                    <h2 className="font-display text-3xl leading-[0.95] font-bold tracking-tight text-heading sm:text-4xl md:text-5xl">
                       {station.company}
                     </h2>
 
@@ -131,11 +98,11 @@ export function ExperienceTimeline() {
                           className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5"
                         >
                           <span className="text-base text-heading">{role.title}</span>
-                          <span className="text-xs text-muted tabular-nums">
+                          <span className="text-sm text-muted tabular-nums">
                             {role.dates}
                           </span>
                           {role.current && (
-                            <span className="text-[0.5625rem] tracking-[0.16em] text-accent uppercase">
+                            <span className="text-xs font-medium tracking-[0.16em] text-accent uppercase">
                               Now
                             </span>
                           )}
@@ -143,9 +110,11 @@ export function ExperienceTimeline() {
                       ))}
                     </ul>
 
-                    <p className="mt-6 max-w-lg leading-relaxed text-foreground">
-                      {formatInlineLinks(station.summary)}
-                    </p>
+                    {station.summary && (
+                      <p className="mt-6 max-w-lg leading-relaxed text-foreground">
+                        {formatInlineLinks(station.summary)}
+                      </p>
+                    )}
 
                     <div className="mt-7 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-t border-border pt-5">
                       {station.stack && station.stack.length > 0 && (
@@ -206,58 +175,55 @@ export function ExperienceTimeline() {
         </ol>
 
         {certifications.length > 0 && (
-          <Reveal className="mt-20 sm:mt-28">
-            <h2 className="text-[0.625rem] tracking-[0.22em] text-muted uppercase">
+          <Reveal className="mt-20 border-t border-border pt-10 sm:mt-24">
+            <h2 className="text-xs tracking-[0.22em] text-muted uppercase">
               Certified
             </h2>
 
-            <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3 sm:gap-4">
+            <ul className="mt-6 grid grid-cols-1 gap-x-12 gap-y-5 sm:grid-cols-2">
               {certifications.map((certification) => {
+                const subtitle = [certification.issuer, certification.code]
+                  .filter(Boolean)
+                  .join(' · ')
+
                 const content = (
                   <>
-                    <div className="flex items-baseline gap-2.5 min-w-0">
-                      {certification.code && (
-                        <span className="font-mono text-xs font-semibold text-accent tabular-nums shrink-0">
-                          {certification.code}
-                        </span>
-                      )}
-                      <span className="text-sm font-medium text-heading truncate transition-colors duration-200 group-hover:text-accent">
-                        {certification.name}
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-1.5 shrink-0 text-xs text-muted">
-                      <span>{certification.issuer}</span>
+                    <span className="inline-flex items-center gap-1.5 text-base font-medium text-heading transition-colors duration-200 group-hover:text-accent">
+                      <span>{certification.name}</span>
                       {certification.url && (
                         <Icon
                           name="arrowUpRight"
                           size={13}
-                          className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
+                          className="shrink-0 text-muted transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-accent"
                         />
                       )}
-                    </div>
+                    </span>
+                    {subtitle && (
+                      <span className="mt-0.5 block text-xs text-muted tabular-nums">
+                        {subtitle}
+                      </span>
+                    )}
                   </>
                 )
 
-                return certification.url ? (
-                  <a
-                    key={certification.id}
-                    href={certification.url}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="focus-ring group flex items-center justify-between gap-3.5 rounded-card border border-border bg-surface/40 px-4 py-3.5 sm:px-4.5 sm:py-4 transition-[border-color,background-color,translate] duration-300 ease-out-expo hocus:-translate-y-0.5 hocus:border-accent-border hocus:bg-accent-muted/40"
-                  >
-                    {content}
-                  </a>
-                ) : (
-                  <div
-                    key={certification.id}
-                    className="flex items-center justify-between gap-3.5 rounded-card border border-border bg-surface/40 px-4 py-3.5 sm:px-4.5 sm:py-4"
-                  >
-                    {content}
-                  </div>
+                return (
+                  <li key={certification.id}>
+                    {certification.url ? (
+                      <a
+                        href={certification.url}
+                        target="_blank"
+                        rel="noreferrer noopener"
+                        className="focus-ring group inline-block"
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      <div>{content}</div>
+                    )}
+                  </li>
                 )
               })}
-            </div>
+            </ul>
           </Reveal>
         )}
       </Container>

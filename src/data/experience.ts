@@ -13,8 +13,6 @@ export const experiences: Experience[] = [
       { title: 'Software Engineer 1', dates: 'July 2026 - Present', current: true },
       { title: 'Associate Software Engineer', dates: 'Jan 2026 - June 2026' },
     ],
-    summary:
-      'Data engineering for the Revenue Analytics team across enterprise financial datasets. Built PySpark pipelines in Microsoft Fabric to transform revenue streams into Delta tables, supported migrating core Synapse workloads to Fabric, and maintained enterprise Analysis Services Tabular models in SSMS.',
     stack: ['PySpark', 'Microsoft Fabric', 'Azure Synapse', 'SQL', 'SSMS', 'Analysis Services', 'Tabular models'],
   },
   {
@@ -28,7 +26,7 @@ export const experiences: Experience[] = [
     type: 'full-time',
     roles: [{ title: 'Full-Stack Developer', dates: 'Feb 2025 - Dec 2025' }],
     summary:
-      'Built [GoPie](https://gopie.ai/), owning the agentic system end-to-end for SQL exploration across 1,000+ public datasets alongside parts of the frontend. Developed streaming endpoints, high-throughput column resolution without full table scans, sandboxed execution, and benchmark testing with DSPy.',
+      'Built [GoPie](https://gopie.ai/), working on the agentic SQL exploration system, streaming backend endpoints, sandboxed query execution, and parts of the frontend.',
     stack: ['Python', 'FastAPI', 'TypeScript', 'Next.js', 'LangChain', 'LangGraph', 'DSPy', 'Docker'],
   },
 ]
@@ -76,6 +74,12 @@ export const certifications: Certification[] = [
     code: 'DP-800',
     issuer: 'Microsoft',
     url: 'https://learn.microsoft.com/api/credentials/share/en-us/yuvrajsinhgohil-2083/A0035E7A3B3BBEAD?sharingId=BD694930D39D5821',
+  },
+  {
+    id: 'ab-620',
+    name: 'AI Agent Builder Associate',
+    code: 'AB-620',
+    issuer: 'Microsoft',
   },
 ]
 

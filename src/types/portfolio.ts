@@ -40,7 +40,7 @@ export interface Profile {
       }
   /** About-section paragraphs. */
   bio: string[]
-  availability: {
+  availability?: {
     status: 'open' | 'limited' | 'closed'
     label: string
   }
@@ -54,7 +54,7 @@ export interface PhotoFrame {
   id: string
   src: string
   alt: string
-  caption: string
+  caption?: string
   /**
    * Short subject tag stencilled into the plate margin, e.g. `LUNAR`.
    * Keep it to a word or two — it is set in small caps at ~10px.
@@ -154,7 +154,7 @@ export interface Experience {
   type: 'full-time' | 'contract' | 'internship' | 'freelance'
   /** Newest role first. */
   roles: WorkRole[]
-  summary: string
+  summary?: string
   highlights?: string[]
   stack?: string[]
   /** Photo shown beside the entry on the experience timeline. */

@@ -113,7 +113,7 @@ const linkIcon: Record<ProjectLink['kind'], IconName> = {
 function Spec({ label, value }: { label: string; value: string }) {
   return (
     <div className="border-t border-border pt-4">
-      <dt className="text-[0.625rem] tracking-[0.2em] text-muted uppercase">{label}</dt>
+      <dt className="text-xs tracking-[0.2em] text-muted uppercase">{label}</dt>
       <dd className="font-display mt-2 text-lg leading-tight font-bold text-heading">
         {formatInlineText(value)}
       </dd>
@@ -219,7 +219,7 @@ export default function ProjectDetailPage() {
 
         <Reveal>
           <div className="mt-10 border-t border-border pt-4">
-            <p className="text-[0.625rem] tracking-[0.2em] text-muted uppercase">
+            <p className="text-xs tracking-[0.2em] text-muted uppercase">
               Built with
             </p>
             <p className="mt-3 leading-relaxed text-foreground">

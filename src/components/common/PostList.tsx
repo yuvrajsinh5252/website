@@ -13,25 +13,30 @@ export interface PostRowProps {
 /** One entry in the posts index. */
 export function PostRow({ post, className }: PostRowProps) {
   return (
-    <article className={cn('group relative flex items-start gap-4 py-8 sm:gap-7 sm:py-10', className)}>
-      {/*
-       * A glimpse of the piece itself, so the index is not a wall of text.
-       * From `sm` up it stretches to the height of the copy beside it rather
-       * than sitting as a small square against a much taller block; the crop
-       * is `object-cover`, so the photograph is never squashed to fit.
-       */}
+    <article className={cn('group relative overflow-hidden py-8 sm:py-10', className)}>
       {post.coverImage && (
-        <img
-          src={post.coverImage}
-          alt=""
-          loading="lazy"
-          decoding="async"
-          draggable={false}
-          className="size-16 shrink-0 rounded-[0.9rem] border border-border object-cover transition-[translate,border-color] duration-500 ease-out-expo group-hover:-translate-y-1 group-hover:border-accent-border sm:h-auto sm:w-40 sm:self-stretch sm:rounded-[1.15rem]"
-        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-32 overflow-hidden sm:w-72 md:w-80"
+          style={{
+            maskImage:
+              'linear-gradient(to right, black 42%, rgb(0 0 0 / 0.6) 72%, transparent 100%)',
+            WebkitMaskImage:
+              'linear-gradient(to right, black 42%, rgb(0 0 0 / 0.6) 72%, transparent 100%)',
+          }}
+        >
+          <img
+            src={post.coverImage}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            draggable={false}
+            className="size-full object-cover object-center opacity-90 transition-opacity duration-300 group-hover:opacity-100"
+          />
+        </div>
       )}
 
-      <div className="min-w-0 flex-1">
+      <div className={cn('relative z-10 min-w-0', post.coverImage && 'pl-28 sm:pl-68 md:pl-76')}>
         <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm text-muted">
           <time dateTime={post.date}>{formatPostDate(post.date)}</time>
           <span aria-hidden="true">·</span>
@@ -43,8 +48,8 @@ export function PostRow({ post, className }: PostRowProps) {
          * underneath. It used to share a row with the tag line; once that went,
          * a lone arrow was left holding open an otherwise empty band.
          */}
-        <div className="mt-3 flex items-start justify-between gap-6">
-          <h2 className="font-display text-2xl font-bold tracking-tight text-heading transition-colors duration-200 group-hover:text-accent sm:text-3xl">
+        <div className="mt-3 flex items-start justify-between gap-3 sm:gap-6">
+          <h2 className="font-display text-xl font-bold tracking-tight text-heading transition-colors duration-200 group-hover:text-accent sm:text-3xl">
             <Link
               to={routes.post(post.slug)}
               className="focus-ring after:absolute after:inset-0 after:content-['']"
@@ -196,7 +201,7 @@ function Block({ block }: { block: PostBlock }) {
             {/* Where the link actually goes, so it can be judged before it is
              * followed. */}
             {host && (
-              <span className="block truncate text-[0.6875rem] tracking-[0.12em] text-muted uppercase">
+              <span className="block truncate text-xs tracking-[0.12em] text-muted uppercase">
                 {host}
               </span>
             )}
