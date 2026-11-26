@@ -26,7 +26,7 @@ export function Work() {
       <Container width="editorial">
         <div className="grid gap-12 border-t border-border pt-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] md:gap-16">
           <Reveal>
-            <p className="eyebrow mb-6">Currently</p>
+            <p className="eyebrow mb-6">Working at</p>
 
             {company && role && (
               <div>
@@ -57,7 +57,7 @@ export function Work() {
               to={routes.experience}
               className="focus-ring group mt-8 inline-flex items-center gap-2 text-[0.8125rem] tracking-[0.14em] text-accent uppercase transition-colors duration-200 hocus:text-heading"
             >
-              Full experience
+              Work history
               <Icon
                 name="arrowRight"
                 size={14}
@@ -67,7 +67,7 @@ export function Work() {
           </Reveal>
 
           <Reveal direction="left">
-            <p className="mb-6 text-[0.625rem] tracking-[0.22em] text-muted uppercase">
+            <p className="mb-6 text-xs tracking-[0.22em] text-muted uppercase">
               Recent work
             </p>
 

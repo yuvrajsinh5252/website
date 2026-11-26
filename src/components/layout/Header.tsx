@@ -60,11 +60,11 @@ export function Header() {
                 to={link.href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'focus-ring relative text-[0.6875rem] font-medium tracking-[0.18em] uppercase transition-colors duration-200 sm:text-xs',
-                  'after:absolute after:-bottom-1 after:left-0 after:h-px after:bg-accent after:transition-[width] after:duration-300 after:ease-out-expo',
+                  'focus-ring relative text-xs font-medium tracking-[0.18em] uppercase transition-colors duration-200',
+                  'after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:bg-accent after:transition-transform after:duration-300 after:ease-out-expo',
                   active
-                    ? 'text-accent after:w-full'
-                    : 'text-muted after:w-0 hocus:text-heading hocus:after:w-full',
+                    ? 'text-accent after:scale-x-100'
+                    : 'text-muted after:scale-x-0 hocus:text-heading hocus:after:scale-x-100',
                 )}
               >
                 {link.label}

@@ -99,14 +99,7 @@ export function Hero() {
        */}
       <div className="absolute inset-x-0 top-[22%] z-20 flex justify-center px-5 sm:top-[22%] sm:px-6 md:top-[23%]">
         <div ref={copyRef} className="relative">
-          <p
-            className="eyebrow absolute -top-8 left-0 animate-fade-up text-[0.9375rem] sm:-top-9 sm:text-base md:-top-10"
-            style={delay(1.35)}
-          >
-            Hey, I&rsquo;m
-          </p>
-
-          <h1 className="font-display motion-safe:animate-name-zoom text-[3.15rem] leading-[0.9] font-extrabold tracking-tight whitespace-nowrap text-heading min-[390px]:text-[3.55rem] sm:text-[5.5rem] md:text-[8rem] lg:text-[10.5rem]">
+          <h1 className="font-display motion-safe:animate-name-zoom [will-change:transform,filter] [transform:translateZ(0)] text-[3.15rem] leading-[0.9] font-extrabold tracking-tight whitespace-nowrap text-heading min-[390px]:text-[3.55rem] sm:text-[5.5rem] md:text-[8rem] lg:text-[10.5rem]">
             Yuvrajsinh
             <span className="sr-only"> Gohil</span>
           </h1>
@@ -144,7 +137,7 @@ export function Hero() {
         )}
         style={scrolled ? undefined : delay(1.9)}
       >
-        <span className="text-[0.625rem] tracking-[0.22em] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
+        <span className="text-xs tracking-[0.22em] uppercase drop-shadow-[0_1px_4px_rgba(0,0,0,0.8)]">
           Scroll
         </span>
         <Icon

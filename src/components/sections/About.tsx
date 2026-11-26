@@ -21,8 +21,6 @@ export function About() {
           <PlateWall frames={aboutFrames} className="order-2 lg:order-1" />
 
           <Reveal direction="left" className="order-1 lg:order-2">
-            <p className="eyebrow mb-4">About</p>
-
             <h2
               id="about-title"
               className="font-display text-4xl leading-[0.95] font-bold tracking-tight sm:text-5xl md:text-[3.4rem]"
@@ -57,8 +55,8 @@ export function About() {
             )}
 
             <div className="mt-10 border-t border-border pt-8">
-              <h3 className="text-[0.625rem] tracking-[0.22em] text-muted uppercase">
-                Studied at
+              <h3 className="text-xs tracking-[0.22em] text-muted uppercase">
+                Education
               </h3>
 
               <ul className="mt-6 flex flex-col gap-6">
@@ -72,7 +70,7 @@ export function About() {
                         height={64}
                         loading="lazy"
                         decoding="async"
-                        className="size-14 shrink-0 object-contain transition-transform duration-300 ease-out-expo group-hover:scale-105 sm:size-16"
+                        className="size-14 shrink-0 object-contain sm:size-16"
                       />
                     )}
 

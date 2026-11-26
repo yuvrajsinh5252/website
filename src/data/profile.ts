@@ -8,21 +8,17 @@ export const profile: Profile = {
   shortName: 'Yuvrajsinh',
   monogram: 'YG',
   role: 'Software Engineer',
-  tagline: 'Software engineer. Working on full-stack applications and building agentic systems.',
-  location: 'Noida, India',
+  tagline: 'Software engineer in India. Working on full-stack applications and building agentic systems.',
+  location: 'India',
   email: 'hello@yuvrajsinh.dev',
   summary:
     'Building software, solving problems, and staying curious.',
-  aboutHeading: 'Engineering software',
+  aboutHeading: { line1: 'A little', line2: 'about me' },
   bio: [
-    'I’ve spent my time building software end-to-end; handling everything from interactive interfaces to backend architectures, data pipelines, and building AI agents.',
-    'Advances in AI mean almost any of us can touch any technology now. But generating code is the easy part. What still sets an engineer apart is first-principles thinking: understanding a system deeply enough to know when something is fragile, and caring about the quiet details that models ignore.',
-    'Whenever the night is clear, I like looking up at the sky. That vast, empty space above us never fails to slow things down and make me think deeper.',
+    'It started with a fascination for electronics and hardware. The first code I ever wrote was for a Motorized GoTo Mount for my telescope and that what interested me in knowing more about software development.',
+    'Over the past three years, I have been building software, in full-stack environments, Agent-based systems, and always look to explore or build new technologies that can help me solve problems and make life easier.',
+    'You can explore what I’ve built on my GitHub, and I’m always open to collaborating on interesting ideas.',
   ],
-  availability: {
-    status: 'limited',
-    label: 'Building at MAQ Software',
-  },
   /*
    * `color` is each service's own brand colour, used where the icons are shown
    * in colour. GitHub and X are near-black in their brand guidelines, which is
